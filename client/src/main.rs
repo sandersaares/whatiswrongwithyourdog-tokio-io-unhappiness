@@ -1,65 +1,42 @@
 //! Client for HTTP/2 repro. Opens N concurrent HTTP/2 connections.
 
+use std::thread;
+use std::time::Duration;
+
 use http_body_util::BodyExt;
 use http_body_util::Full;
 use hyper::body::Bytes;
 
-const NUM_CONNECTIONS: usize = 5;
+const NUM_CONNECTIONS: usize = 2;
 const URL: &str = "http://127.0.0.1:50051/";
-
-fn info() -> String {
-    let t = std::thread::current();
-    let core = unsafe { windows_sys::Win32::System::Threading::GetCurrentProcessorNumber() };
-    format!(
-        "[thread {:?} {:?}, core {}]",
-        t.id(),
-        t.name().unwrap_or("?"),
-        core
-    )
-}
 
 #[tokio::main]
 async fn main() {
-    eprintln!(
-        "{} client starting ({NUM_CONNECTIONS} connections)",
-        info()
-    );
-
     let client = hyper_util::client::legacy::Client::builder(hyper_util::rt::TokioExecutor::new())
         .http2_only(true)
         .build_http::<Full<Bytes>>();
 
     let start = std::time::Instant::now();
-    eprintln!(
-        "{} sending {NUM_CONNECTIONS} requests concurrently...",
-        info()
-    );
 
     let futs: Vec<_> = (0..NUM_CONNECTIONS)
-        .map(|i| {
+        .map(|_| {
             let client = client.clone();
-            let req_start = std::time::Instant::now();
             async move {
                 let resp = client.get(URL.parse().unwrap()).await.unwrap();
-                let body = resp.into_body().collect().await.unwrap().to_bytes();
-                (
-                    i,
-                    String::from_utf8_lossy(&body).to_string(),
-                    req_start.elapsed(),
-                )
+                _ = resp.into_body().collect().await.unwrap();
             }
         })
         .collect();
 
-    let results = futures::future::join_all(futs).await;
+    _ = futures::future::join_all(futs).await;
 
     let total = start.elapsed();
-    for (i, body, per_req) in &results {
-        eprintln!(
-            "{} response {i}: {:?} (individual: {per_req:?})",
-            info(),
-            body.trim()
-        );
+    eprintln!("total time taken: {total:?}");
+
+    if total > Duration::from_secs(1) {
+        eprintln!("WARNING: total time exceeded 1 second");
+
+        // Give user time no notice and press stop on debugger/profiler without generating more noise.
+        thread::sleep(Duration::from_secs(10));
     }
-    eprintln!("{} total: {total:?}", info());
 }

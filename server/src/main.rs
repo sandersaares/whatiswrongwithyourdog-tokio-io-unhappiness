@@ -1,7 +1,7 @@
 //! Minimal repro: hyper HTTP/2 serve_connection on a futures LocalPool + tokio reactor.
 //! Run the server first, then run repro-client in a separate terminal.
 
-use std::time::Instant;
+use std::sync::LazyLock;
 
 use futures::task::LocalSpawnExt;
 use http_body_util::Full;
@@ -10,21 +10,16 @@ use hyper::server::conn::http2;
 use hyper::service::service_fn;
 use hyper::{Request, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
+use many_cpus::{ProcessorSet, SystemHardware};
+use new_zealand::nz;
 
 const ADDR: &str = "127.0.0.1:50051";
 
-fn info() -> String {
-    let t = std::thread::current();
-    let core = unsafe { windows_sys::Win32::System::Threading::GetCurrentProcessorNumber() };
-    format!("[{:?} core {}]", t.id(), core)
-}
-
-static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-
-fn ts() -> String {
-    let elapsed = START.get_or_init(Instant::now).elapsed();
-    format!("{:>8.3}ms", elapsed.as_secs_f64() * 1000.0)
-}
+// Both the entrypoint thread and the Tokio worker are pinned to the same processor.
+// This is critical for (semi-)consistent repro as mutual preemption tends to jiggle
+// the threads out of the problematic state.
+static ONE_PROCESSOR: LazyLock<ProcessorSet> =
+    LazyLock::new(|| SystemHardware::current().processors().take(nz!(1)).unwrap());
 
 async fn hello(
     _req: Request<hyper::body::Incoming>,
@@ -33,40 +28,39 @@ async fn hello(
 }
 
 fn main() {
-    START.get_or_init(Instant::now);
-    eprintln!(
-        "{} {} server starting (futures LocalPool + tokio reactor)",
-        ts(),
-        info()
-    );
+    ONE_PROCESSOR.pin_current_thread_to();
 
     let tokio_rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
         .build()
         .unwrap();
+
     let _guard = tokio_rt.enter();
 
     let mut pool = futures::executor::LocalPool::new();
     let spawner = pool.spawner();
 
     pool.run_until(async move {
+        tokio_rt
+            .spawn(async {
+                ONE_PROCESSOR.pin_current_thread_to();
+            })
+            .await
+            .unwrap();
+
         let listener = tokio::net::TcpListener::bind(ADDR).await.unwrap();
-        eprintln!("{} {} listening on {ADDR}", ts(), info());
 
         loop {
-            let (stream, peer) = listener.accept().await.unwrap();
-            eprintln!("{} {} accepted from {peer}", ts(), info());
-
+            let (stream, _) = listener.accept().await.unwrap();
             let io = TokioIo::new(stream);
 
             spawner
                 .spawn_local(async move {
-                    let result = http2::Builder::new(TokioExecutor::new())
+                    _ = http2::Builder::new(TokioExecutor::new())
                         .timer(TokioTimer::new())
                         .serve_connection(io, service_fn(hello))
                         .await;
-                    eprintln!("{} {} connection done: {result:?}", ts(), info());
                 })
                 .unwrap();
         }

@@ -15,3 +15,7 @@ new_zealand = "1.0.6"
 [workspace.dependencies.windows-sys]
 version = "0.61"
 features = ["Win32_System_Threading"]
+
+[profile.release]
+# Proper stack traces even in release build.
+debug = "line-tables-only"
