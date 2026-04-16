@@ -21,7 +21,7 @@ The `client` crate just makes a couple of HTTP requests to `server` and measures
 
 Expected behavior: each run of the client is fast (milliseconds).
 
-Actual behavior: on Windows, sometimes (1-10% of client runs) the server takes many seconds of spinning CPU to return from a single call to `tokio::io::poll_evented::PollEvented::poll_read()`.
+Actual behavior: on Windows, sometimes (1-10% of client runs) the server takes many seconds of spinning CPU to return from a single call to `tokio::io::poll_evented::PollEvented::poll_read()`. During this time, both the `main()` thread and the Tokio worker are busy.
 
 The client is configured to warn + `sleep(10s)` when it encounters a run longer than 1 second, to simplify debugging.
 
