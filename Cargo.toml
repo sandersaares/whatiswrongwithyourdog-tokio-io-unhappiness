@@ -1,0 +1,17 @@
+[workspace]
+members = ["client", "server"]
+resolver = "2"
+
+[workspace.dependencies]
+futures = "0.3"
+http-body-util = "0.1"
+hyper = "1.6"
+hyper-util = "0.1"
+tokio = "1.49"
+
+[workspace.dependencies.windows-sys]
+version = "0.61"
+features = ["Win32_System_Threading"]
+
+[workspace.dependencies.libc]
+version = "0.2"
