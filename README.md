@@ -39,4 +39,4 @@ WARNING: total time exceeded 1 second
 
 Relevant factors:
 
-* If the processor timeslice of the server is preempted, it can fall out of the problematic state, so testing on idle system is optimal.
+* The repro is extremely timing-sensitive. If you have difficulty reproducing it, try wiggling some other window over the terminal window hosting the server. This tends to improve reproducibility quite a bit (tested with Windows Terminal + PowerShell as host).
