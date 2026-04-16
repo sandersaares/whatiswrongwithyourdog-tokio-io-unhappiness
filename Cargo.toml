@@ -9,6 +9,8 @@ hyper = "1.6"
 hyper-util = "0.1"
 tokio = "1.49"
 
+many_cpus = "2.4"
+
 [workspace.dependencies.windows-sys]
 version = "0.61"
 features = ["Win32_System_Threading"]
