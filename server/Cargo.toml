@@ -7,6 +7,7 @@ edition = "2021"
 futures = { workspace = true }
 http-body-util = { workspace = true }
 many_cpus = { workspace = true }
+new_zealand = { workspace = true }
 hyper = { workspace = true, features = ["server", "http2"] }
 hyper-util = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["net", "rt-multi-thread", "macros"] }

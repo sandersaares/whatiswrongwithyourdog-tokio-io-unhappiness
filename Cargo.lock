@@ -532,6 +532,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "many_cpus",
+ "new_zealand",
  "tokio",
  "windows-sys",
 ]
