@@ -294,7 +294,6 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "libc",
  "tokio",
  "windows-sys",
 ]
@@ -307,7 +306,6 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "libc",
  "tokio",
  "windows-sys",
 ]

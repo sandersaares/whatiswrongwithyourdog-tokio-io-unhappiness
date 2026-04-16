@@ -10,8 +10,5 @@ hyper = { workspace = true, features = ["server", "http2"] }
 hyper-util = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["net", "rt-multi-thread", "macros"] }
 
-[target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true }
-
-[target.'cfg(not(windows))'.dependencies]
-libc = { workspace = true }
+[dependencies.windows-sys]
+workspace = true

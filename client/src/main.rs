@@ -9,10 +9,7 @@ const URL: &str = "http://127.0.0.1:50051/";
 
 fn info() -> String {
     let t = std::thread::current();
-    #[cfg(windows)]
     let core = unsafe { windows_sys::Win32::System::Threading::GetCurrentProcessorNumber() };
-    #[cfg(not(windows))]
-    let core = unsafe { libc::sched_getcpu() };
     format!(
         "[thread {:?} {:?}, core {}]",
         t.id(),

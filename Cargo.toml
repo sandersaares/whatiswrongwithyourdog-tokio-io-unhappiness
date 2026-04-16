@@ -12,6 +12,3 @@ tokio = "1.49"
 [workspace.dependencies.windows-sys]
 version = "0.61"
 features = ["Win32_System_Threading"]
-
-[workspace.dependencies.libc]
-version = "0.2"
