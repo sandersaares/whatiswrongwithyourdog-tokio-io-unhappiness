@@ -1,3 +1,14 @@
+# What is special about this scenario?
+
+The `server` crate is the special one:
+
+* The `main()` thread uses `futures-executor` to run a custom async loop for HTTP request processing.
+* HTTP request processing is done with Hyper and Tokio over HTTP2.
+* For I/O, `server` uses a 1-worker Tokio multithreaded runtime, which the `main()` thread it bound to via `Handle::enter()`.
+* Both the `main()` thread and the Tokio worker are pinned to the same processor to ensure execution is interleaved (greatly increases repro success probability).
+
+The `client` crate just makes a couple of HTTP requests to `server` and measures how long it takes.
+
 # Prerequisites
 
 * Windows
