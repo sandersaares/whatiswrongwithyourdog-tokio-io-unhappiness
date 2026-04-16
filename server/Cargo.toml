@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+futures = { workspace = true }
 http-body-util = { workspace = true }
 hyper = { workspace = true, features = ["server", "http2"] }
 hyper-util = { workspace = true, features = ["tokio"] }

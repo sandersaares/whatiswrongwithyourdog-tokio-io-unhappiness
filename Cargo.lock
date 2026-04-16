@@ -303,6 +303,7 @@ dependencies = [
 name = "repro-server"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "http-body-util",
  "hyper",
  "hyper-util",
